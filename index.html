@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pocket Money Tracker — Monthly Expense &amp; Budget Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Mobile Sidebar Backdrop -->
+        <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+            <div class="sidebar-brand">
+                <div class="brand-logo" aria-hidden="true">₹</div>
+                <div class="brand-text">
+                    <span class="brand-title">PocketMoney</span>
+                    <span class="brand-subtitle">Student Expense Tracker</span>
+                </div>
+                <button
+                    type="button"
+                    class="icon-btn mobile-close-btn"
+                    id="close-sidebar-btn"
+                    aria-label="Close navigation menu"
+                >
+                    ✕
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#dashboard-section" class="nav-link active" data-section="dashboard-section">
+                    <span class="nav-icon" aria-hidden="true">◫</span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#add-expense-section" class="nav-link" data-section="add-expense-section">
+                    <span class="nav-icon" aria-hidden="true">＋</span>
+                    <span>Add Expense</span>
+                </a>
+                <a href="#analytics-section" class="nav-link" data-section="analytics-section">
+                    <span class="nav-icon" aria-hidden="true">◔</span>
+                    <span>Monthly Analytics</span>
+                </a>
+                <a href="#history-section" class="nav-link" data-section="history-section">
+                    <span class="nav-icon" aria-hidden="true">☰</span>
+                    <span>Expense History</span>
+                </a>
+                <a href="#data-section" class="nav-link" data-section="data-section">
+                    <span class="nav-icon" aria-hidden="true">⇄</span>
+                    <span>JSON Backup</span>
+                </a>
+            </nav>
+
+            <!-- Budget Configuration Card in Sidebar -->
+            <section class="sidebar-budget-box" aria-label="Monthly budget settings">
+                <div class="budget-box-header">
+                    <span class="budget-box-title">Monthly Pocket Money</span>
+                    <span class="budget-box-badge" id="sidebar-budget-display">₹0</span>
+                </div>
+                <form id="budget-form" class="budget-form" novalidate>
+                    <label for="budget-input" class="sr-only">Monthly Pocket-Money Budget in Rupees</label>
+                    <div class="budget-input-row">
+                        <input
+                            type="number"
+                            id="budget-input"
+                            name="budget"
+                            min="0"
+                            step="1"
+                            placeholder="Set budget (₹)"
+                            required
+                        >
+                        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                    </div>
+                    <div class="alert-threshold-row">
+                        <label for="alert-threshold-input" class="alert-threshold-label">Alert at (%)</label>
+                        <input
+                            type="number"
+                            id="alert-threshold-input"
+                            name="alertThreshold"
+                            min="1"
+                            max="100"
+                            step="1"
+                            value="80"
+                            aria-label="Monthly expense alert threshold percentage"
+                        >
+                    </div>
+                    <p class="budget-feedback" id="budget-feedback" role="status" aria-live="polite"></p>
+                </form>
+            </section>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="main-wrapper">
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <button
+                        type="button"
+                        class="icon-btn mobile-menu-btn"
+                        id="open-sidebar-btn"
+                        aria-label="Open navigation menu"
+                        aria-controls="sidebar"
+                        aria-expanded="false"
+                    >
+                        ☰
+                    </button>
+                    <div>
+                        <h1 class="page-title">Monthly Pocket-Money &amp; Expense Splitter</h1>
+                        <p class="page-subtitle">Track daily student spending, manage budgets, and analyze categories</p>
+                    </div>
+                </div>
+
+                <div class="top-bar-controls">
+                    <div class="month-select-wrap">
+                        <label for="month-filter" class="control-label">Month</label>
+                        <select id="month-filter" class="select-control" aria-label="Filter by month">
+                            <option value="all">All Months</option>
+                        </select>
+                    </div>
+                    <button
+                        type="button"
+                        class="theme-toggle-btn"
+                        id="theme-toggle-btn"
+                        aria-label="Switch to dark mode"
+                        aria-pressed="false"
+                        title="Toggle dark or light mode"
+                    >
+                        <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true">🌙</span>
+                        <span class="theme-toggle-label" id="theme-toggle-label">Dark</span>
+                    </button>
+                    <a href="#add-expense-section" class="btn btn-primary btn-sm">+ New Expense</a>
+                </div>
+            </header>
+
+            <main class="content-area">
+                <!-- Monthly Expense Alert Banner -->
+                <section
+                    id="expense-alert-banner"
+                    class="alert-banner"
+                    role="alert"
+                    aria-live="assertive"
+                    hidden
+                >
+                    <div class="alert-banner-content">
+                        <span class="alert-banner-icon" id="expense-alert-icon" aria-hidden="true">⚠</span>
+                        <div class="alert-banner-text">
+                            <strong class="alert-banner-title" id="expense-alert-title">Monthly Expense Alert</strong>
+                            <p class="alert-banner-message" id="expense-alert-message"></p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="icon-btn alert-dismiss-btn"
+                        id="dismiss-alert-btn"
+                        aria-label="Dismiss monthly expense alert"
+                        title="Dismiss alert"
+                    >
+                        ✕
+                    </button>
+                </section>
+
+                <!-- Summary Cards -->
+                <section id="dashboard-section" class="summary-grid" aria-label="Dashboard summary">
+                    <article class="card stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Total Monthly Expenses</span>
+                            <span class="stat-pill stat-pill-indigo">Spent</span>
+                        </div>
+                        <div class="stat-value" id="stat-total-expenses">₹0</div>
+                        <p class="stat-note" id="stat-period-note">All recorded months</p>
+                    </article>
+
+                    <article class="card stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Remaining Pocket Money</span>
+                            <span class="stat-pill stat-pill-green" id="stat-remaining-pill">On Track</span>
+                        </div>
+                        <div class="stat-value" id="stat-remaining-money">₹0</div>
+                        <p class="stat-note" id="stat-budget-note">Set a monthly budget in the sidebar</p>
+                    </article>
+
+                    <article class="card stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Number of Transactions</span>
+                            <span class="stat-pill stat-pill-sky">Count</span>
+                        </div>
+                        <div class="stat-value" id="stat-transaction-count">0</div>
+                        <p class="stat-note" id="stat-average-note">Avg ₹0 per transaction</p>
+                    </article>
+
+                    <article class="card stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">Highest Spending Category</span>
+                            <span class="stat-pill stat-pill-amber">Top</span>
+                        </div>
+                        <div class="stat-value stat-value-compact" id="stat-highest-category">—</div>
+                        <p class="stat-note" id="stat-highest-amount">No expenses recorded yet</p>
+                    </article>
+                </section>
+
+                <!-- Add Expense & Category Breakdown -->
+                <section class="two-col-grid">
+                    <!-- Add Expense Form -->
+                    <article class="card" id="add-expense-section">
+                        <div class="card-header">
+                            <div>
+                                <h2>Add Expense</h2>
+                                <p class="card-subtitle">Record a new daily purchase in ₹</p>
+                            </div>
+                            <span class="currency-tag">INR ₹</span>
+                        </div>
+
+                        <form id="expense-form" novalidate>
+                            <div class="form-group">
+                                <label for="item-input">Item Name</label>
+                                <input
+                                    type="text"
+                                    id="item-input"
+                                    name="item"
+                                    placeholder="e.g., Canteen Lunch, Bus Ticket, Printouts"
+                                    maxlength="120"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="amount-input">Amount (₹)</label>
+                                    <input
+                                        type="number"
+                                        id="amount-input"
+                                        name="amount"
+                                        placeholder="e.g., 80"
+                                        min="0.01"
+                                        step="0.01"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="category-input">Category</label>
+                                    <select id="category-input" name="category" required>
+                                        <option value="Food">Food</option>
+                                        <option value="Travel">Travel</option>
+                                        <option value="Education">Education</option>
+                                        <option value="Shopping">Shopping</option>
+                                        <option value="Entertainment">Entertainment</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="date-input">Date</label>
+                                <input type="date" id="date-input" name="date" required>
+                            </div>
+
+                            <div class="form-feedback" id="expense-form-feedback" role="status" aria-live="polite"></div>
+
+                            <button type="submit" class="btn btn-primary btn-block">Add Expense</button>
+                        </form>
+                    </article>
+
+                    <!-- Category Expenditure & CSS Donut Chart -->
+                    <article class="card" id="analytics-section">
+                        <div class="card-header">
+                            <div>
+                                <h2>Category-wise Expenditure</h2>
+                                <p class="card-subtitle" id="analytics-period-label">Spending distribution across categories</p>
+                            </div>
+                        </div>
+
+                        <div class="analytics-split">
+                            <div class="donut-panel">
+                                <div class="donut-chart" id="category-donut" role="img" aria-label="Category spending distribution chart">
+                                    <div class="donut-hole">
+                                        <span class="donut-total-label">Total</span>
+                                        <span class="donut-total-value" id="donut-total-value">₹0</span>
+                                    </div>
+                                </div>
+                                <div class="utilization-box">
+                                    <div class="utilization-header">
+                                        <span>Budget Utilization</span>
+                                        <strong id="utilization-percent">0%</strong>
+                                    </div>
+                                    <div class="progress-track">
+                                        <div class="progress-fill" id="utilization-bar" style="width: 0%;"></div>
+                                    </div>
+                                    <p class="utilization-caption" id="utilization-caption">No budget limit configured</p>
+                                </div>
+                            </div>
+
+                            <div class="category-list" id="category-breakdown-list">
+                                <!-- Category rows rendered by script.js -->
+                            </div>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- Daily Spending Summary -->
+                <section class="card" aria-label="Daily spending summary">
+                    <div class="card-header">
+                        <div>
+                            <h2>Daily Spending Summary</h2>
+                            <p class="card-subtitle">Day-by-day spending totals for the selected month</p>
+                        </div>
+                        <div class="summary-meta-chips">
+                            <span class="meta-chip">Days Active: <strong id="active-days-count">0</strong></span>
+                            <span class="meta-chip">Daily Avg: <strong id="daily-avg-amount">₹0</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="daily-chart" id="daily-summary-chart">
+                        <p class="empty-state-text">Add expenses to view your daily spending summary.</p>
+                    </div>
+                </section>
+
+                <!-- Expense History & Filters -->
+                <section class="card" id="history-section" aria-label="Expense history">
+                    <div class="history-toolbar">
+                        <div>
+                            <h2>Expense History</h2>
+                            <p class="card-subtitle" id="history-summary-label">Showing 0 expenses</p>
+                        </div>
+
+                        <div class="filter-group">
+                            <div class="filter-pills" id="category-filter-pills" role="group" aria-label="Filter expenses by category">
+                                <button type="button" class="filter-pill active" data-category="All">All</button>
+                                <button type="button" class="filter-pill" data-category="Food">Food</button>
+                                <button type="button" class="filter-pill" data-category="Travel">Travel</button>
+                                <button type="button" class="filter-pill" data-category="Education">Education</button>
+                                <button type="button" class="filter-pill" data-category="Shopping">Shopping</button>
+                                <button type="button" class="filter-pill" data-category="Entertainment">Entertainment</button>
+                                <button type="button" class="filter-pill" data-category="Other">Other</button>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm" id="show-all-btn">Show All</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="expense-table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="text-right">Amount</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expense-table-body">
+                                <tr>
+                                    <td colspan="5" class="empty-table-cell">
+                                        No expenses recorded yet. Use the form above to add one!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- JSON Storage & Backup Management -->
+                <section class="card" id="data-section" aria-label="JSON data management">
+                    <div class="card-header">
+                        <div>
+                            <h2>JSON Data Management</h2>
+                            <p class="card-subtitle">Data is automatically saved to browser localStorage. Export or import JSON files anytime.</p>
+                        </div>
+                    </div>
+
+                    <div class="data-actions-row">
+                        <button type="button" class="btn btn-primary" id="export-json-btn">
+                            Export expenses.json
+                        </button>
+
+                        <label for="import-json-input" class="btn btn-secondary file-upload-label">
+                            Import JSON File
+                        </label>
+                        <input type="file" id="import-json-input" accept=".json,application/json" class="sr-only">
+
+                        <button type="button" class="btn btn-danger-outline" id="clear-all-btn">
+                            Clear All Records
+                        </button>
+                    </div>
+
+                    <p class="data-feedback" id="data-feedback" role="status" aria-live="polite"></p>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal-backdrop" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+        <div class="modal-card">
+            <h3 id="confirm-modal-title">Confirm Deletion</h3>
+            <p id="confirm-modal-message">Are you sure you want to proceed?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+                <button type="button" class="btn btn-danger" id="modal-confirm-btn">Delete</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
